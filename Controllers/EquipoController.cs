@@ -5,6 +5,8 @@ using TuProyecto.Servicios;
 
 namespace TuProyecto.Controllers
 {
+    public record CrearEquipoRequest(string Nombre, List<int>? HeroesIds, List<int>? ZonasIds);
+
     [ApiController]
     [Route("api/[controller]")]
     public class EquipoController : ControllerBase
@@ -27,8 +29,7 @@ namespace TuProyecto.Controllers
         {
             try
             {
-                var equipo = _equipoService.ObtenerPorId(id);
-                return Ok(equipo);
+                return Ok(_equipoService.ObtenerPorId(id));
             }
             catch (KeyNotFoundException ex)
             {
@@ -37,14 +38,14 @@ namespace TuProyecto.Controllers
         }
 
         [HttpPost]
-        public ActionResult<Equipo> Create([FromBody] Equipo nuevoEquipo)
+        public ActionResult<Equipo> Create([FromBody] CrearEquipoRequest request)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
             try
             {
-                var equipoCreado = _equipoService.CrearEquipo(nuevoEquipo);
+                var equipoCreado = _equipoService.CrearEquipo(request.Nombre, request.HeroesIds, request.ZonasIds);
                 return CreatedAtAction(nameof(GetById), new { id = equipoCreado.Id }, equipoCreado);
             }
             catch (InvalidOperationException ex)
@@ -54,7 +55,7 @@ namespace TuProyecto.Controllers
         }
 
         [HttpGet("{id}/capacidad")]
-        public ActionResult<int> GetCapacidad(int id)
+        public IActionResult GetCapacidad(int id)
         {
             try
             {
@@ -74,6 +75,24 @@ namespace TuProyecto.Controllers
             {
                 _equipoService.AgregarHeroeAEquipo(id, heroeId);
                 return Ok(new { mensaje = $"Héroe {heroeId} agregado al equipo {id} con éxito." });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { mensaje = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { mensaje = ex.Message });
+            }
+        }
+
+        [HttpDelete("{id}/quitar-heroe/{heroeId}")]
+        public IActionResult QuitarHeroe(int id, int heroeId)
+        {
+            try
+            {
+                _equipoService.QuitarHeroeDeEquipo(id, heroeId);
+                return Ok(new { mensaje = $"Héroe {heroeId} quitado del equipo {id}." });
             }
             catch (KeyNotFoundException ex)
             {

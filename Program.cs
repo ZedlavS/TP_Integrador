@@ -1,6 +1,7 @@
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
-using TuProyecto.Data; 
-using TuProyecto.Servicios; 
+using TuProyecto.Data;
+using TuProyecto.Servicios;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,51 +20,35 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString))
 );
 
-builder.Services.AddControllers();
+// Los servicios usan AppDbContext, por eso deben ser Scoped (uno por request).
+builder.Services.AddScoped<HeroeService>();
+builder.Services.AddScoped<EquipoService>();
+builder.Services.AddScoped<IncidenteService>();
+
+// Los enums viajan como texto ("Disponible", "EnMision") en vez de números.
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(); // Configuración de Swagger para .NET 8
+builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
 app.UseCors("PermitirTodo");
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
-app.UseHttpsRedirection();
+else
+{
+    // En desarrollo se omite para que el front pueda llamar por http://localhost:5075 sin redirecciones.
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
-
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast = Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
-
-app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}

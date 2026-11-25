@@ -16,10 +16,12 @@ namespace TuProyecto.Controllers
             _incidenteService = incidenteService;
         }
 
+        // GET api/Incidente            -> todos
+        // GET api/Incidente?estado=EnCurso -> filtrados por estado
         [HttpGet]
-        public ActionResult<IEnumerable<Incidente>> GetAll()
+        public ActionResult<IEnumerable<Incidente>> GetAll([FromQuery] EstadoIncidente? estado)
         {
-            return Ok(_incidenteService.ObtenerTodos());
+            return Ok(_incidenteService.ObtenerTodos(estado));
         }
 
         [HttpGet("{id}")]
@@ -27,8 +29,7 @@ namespace TuProyecto.Controllers
         {
             try
             {
-                var incidente = _incidenteService.ObtenerPorId(id);
-                return Ok(incidente);
+                return Ok(_incidenteService.ObtenerPorId(id));
             }
             catch (KeyNotFoundException ex)
             {
@@ -42,8 +43,15 @@ namespace TuProyecto.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var creado = _incidenteService.CrearIncidente(nuevoIncidente);
-            return CreatedAtAction(nameof(GetById), new { id = creado.Id }, creado);
+            try
+            {
+                var creado = _incidenteService.CrearIncidente(nuevoIncidente);
+                return CreatedAtAction(nameof(GetById), new { id = creado.Id }, creado);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { mensaje = ex.Message });
+            }
         }
 
         [HttpPatch("{id}/iniciar")]

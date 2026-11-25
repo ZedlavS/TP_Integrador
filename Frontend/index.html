@@ -2,148 +2,215 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Central de Incidentes - Esqueleto Web</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Central de Incidentes para Superhéroes</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 0; background: #f5f6f8; color: #1c1c1c; }
+        header { background: #1f2a44; color: #fff; padding: 12px 20px; }
+        header h1 { margin: 0 0 8px; font-size: 1.3rem; }
+        nav button { margin-right: 6px; padding: 6px 12px; cursor: pointer; }
+        nav button.activo { background: #ffd54a; font-weight: bold; }
+        main { padding: 16px 20px; max-width: 1100px; margin: 0 auto; }
+        section { background: #fff; padding: 12px 16px; margin-bottom: 16px; border-radius: 6px; }
+        fieldset { margin-bottom: 12px; }
+        label { display: block; margin-top: 6px; }
+        input, select { padding: 4px; min-width: 220px; }
+        select[multiple] { min-height: 90px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+        th, td { border: 1px solid #ccd; padding: 6px 8px; text-align: left; vertical-align: top; }
+        th { background: #eef0f6; }
+        #mensaje-estado { padding: 8px 12px; border-radius: 4px; margin: 8px 0; }
+        #mensaje-estado.error { background: #fde0e0; color: #8a1111; }
+        #mensaje-estado.exito { background: #def5e0; color: #14631c; }
+        #indicador-carga { font-style: italic; }
+        .detalle { border: 1px solid #99a; padding: 8px 12px; margin-top: 12px; background: #fafaff; }
+        .acciones button { margin-right: 4px; }
+        .ayuda { color: #555; font-size: .85rem; }
+    </style>
 </head>
 <body>
-
     <header>
         <h1>Central de Incidentes para Superhéroes</h1>
         <nav>
-            <button onclick="mostrarSeccion('heroes')">Gestionar Héroes</button>
-            <button onclick="mostrarSeccion('incidentes')">Gestionar Incidentes</button>
+            <button type="button" data-seccion="heroes">Héroes</button>
+            <button type="button" data-seccion="equipos">Equipos</button>
+            <button type="button" data-seccion="incidentes">Incidentes</button>
+            <button type="button" data-seccion="zonas">Zonas y poderes</button>
         </nav>
     </header>
 
     <main>
-        <!-- SECCIÓN HÉROES -->
+        <div id="indicador-carga" hidden>Cargando información desde el servidor...</div>
+        <div id="mensaje-estado" role="status" aria-live="polite" tabindex="-1" hidden></div>
+
+        <!-- ================= HÉROES ================= -->
         <section id="seccion-heroes">
             <h2>Héroes</h2>
 
-            <!-- Formulario de Registro -->
-            <form id="formHeroe">
-                <h3>Registrar Héroe</h3>
-                <div>
-                    <label for="nombre">Nombre:</label><br>
-                    <input type="text" id="nombre" required>
-                </div>
-                <div>
-                    <label for="identidadSecreta">Identidad Secreta:</label><br>
-                    <input type="text" id="identidadSecreta" required>
-                </div>
-                <div>
-                    <label for="nivelPoder">Nivel de Poder:</label><br>
-                    <input type="number" id="nivelPoder" min="1" max="100" required>
-                </div>
-                <br>
-                <button type="submit">Guardar Héroe</button>
+            <form id="form-heroe">
+                <fieldset>
+                    <legend>Registrar / editar héroe</legend>
+                    <input type="hidden" id="heroe-id">
+                    <label for="heroe-nombre">Nombre:</label>
+                    <input type="text" id="heroe-nombre" required>
+                    <label for="heroe-identidad">Identidad secreta:</label>
+                    <input type="text" id="heroe-identidad" required>
+                    <label for="heroe-nivel">Nivel de poder (1 a 10):</label>
+                    <input type="number" id="heroe-nivel" min="1" max="10" required>
+                    <label for="heroe-poderes">Poderes (Ctrl/Cmd para elegir varios):</label>
+                    <select id="heroe-poderes" multiple></select>
+                    <p class="ayuda">Los poderes se crean en la pestaña "Zonas y poderes".</p>
+                    <button type="submit">Guardar héroe</button>
+                    <button type="button" id="btn-cancelar-edicion-heroe" hidden>Cancelar edición</button>
+                </fieldset>
             </form>
 
-            <hr>
+            <button type="button" id="btn-cargar-heroes">Actualizar lista</button>
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Nombre</th><th>Nivel</th><th>Estrellas</th><th>Estado</th><th>Acciones</th></tr>
+                </thead>
+                <tbody id="tbody-heroes"></tbody>
+            </table>
+            <p id="vacio-heroes" hidden>No hay héroes registrados.</p>
 
-            <!-- Zona de Feedback y Estados -->
-            <div id="feedback" aria-live="polite"></div>
-            <div id="loader" style="display: none;">Cargando información desde el servidor...</div>
-
-            <!-- Listado -->
-            <h3>Listado de Héroes Registrados</h3>
-            <ul id="listaHeroes">
-                <!-- Se llenará dinámicamente con JS -->
-            </ul>
-            <p id="estadoVacio" style="display: none;">No hay registros disponibles en este momento.</p>
+            <div id="detalle-heroe" class="detalle" hidden>
+                <h3>Detalle del héroe</h3>
+                <div id="contenido-detalle-heroe"></div>
+                <button type="button" id="btn-cerrar-detalle-heroe">Cerrar</button>
+            </div>
         </section>
 
-        <!-- SECCIÓN INCIDENTES (Estructura base) -->
-        <section id="seccion-incidentes" style="display: none;">
+        <!-- ================= EQUIPOS ================= -->
+        <section id="seccion-equipos" hidden>
+            <h2>Equipos</h2>
+
+            <form id="form-equipo">
+                <fieldset>
+                    <legend>Crear equipo (2 a 5 héroes disponibles)</legend>
+                    <label for="equipo-nombre">Nombre:</label>
+                    <input type="text" id="equipo-nombre" required>
+                    <label for="equipo-heroes">Integrantes (Ctrl/Cmd para elegir varios):</label>
+                    <select id="equipo-heroes" multiple></select>
+                    <label for="equipo-zonas">Zonas que cubre (opcional):</label>
+                    <select id="equipo-zonas" multiple></select>
+                    <br>
+                    <button type="submit">Crear equipo</button>
+                </fieldset>
+            </form>
+
+            <fieldset>
+                <legend>Agregar o quitar un héroe de un equipo existente</legend>
+                <label for="select-equipo-gestion">Equipo:</label>
+                <select id="select-equipo-gestion"></select>
+                <label for="select-heroe-gestion">Héroe:</label>
+                <select id="select-heroe-gestion"></select>
+                <br>
+                <button type="button" id="btn-agregar-heroe-equipo">Agregar al equipo</button>
+                <button type="button" id="btn-quitar-heroe-equipo">Quitar del equipo</button>
+            </fieldset>
+
+            <button type="button" id="btn-cargar-equipos">Actualizar lista</button>
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Nombre</th><th>Integrantes</th><th>Zonas</th><th>Capacidad</th><th>Estado</th></tr>
+                </thead>
+                <tbody id="tbody-equipos"></tbody>
+            </table>
+            <p id="vacio-equipos" hidden>No hay equipos registrados.</p>
+        </section>
+
+        <!-- ================= INCIDENTES ================= -->
+        <section id="seccion-incidentes" hidden>
             <h2>Incidentes</h2>
-            <p>Módulo de incidentes en desarrollo.</p>
+
+            <form id="form-incidente">
+                <fieldset>
+                    <legend>Registrar incidente</legend>
+                    <label for="inc-descripcion">Descripción:</label>
+                    <input type="text" id="inc-descripcion" required>
+                    <label for="inc-reportante">Nombre del reportante:</label>
+                    <input type="text" id="inc-reportante" required>
+                    <label for="inc-telefono">Teléfono (solo números):</label>
+                    <input type="number" id="inc-telefono" min="0" max="2147483647" required>
+                    <label for="inc-ubicacion">Ubicación (número):</label>
+                    <input type="number" id="inc-ubicacion" step="any" required>
+                    <label for="inc-tipo">Tipo de incidente:</label>
+                    <input type="text" id="inc-tipo" required>
+                    <label for="inc-tipo-poder">Poder requerido (opcional, nombre o tipo):</label>
+                    <input type="text" id="inc-tipo-poder">
+                    <label for="inc-prioridad">Prioridad (1 a 10):</label>
+                    <input type="number" id="inc-prioridad" min="1" max="10" required>
+                    <label for="inc-dificultad">Dificultad (1 a 10, desde 8 es Emergencia General):</label>
+                    <input type="number" id="inc-dificultad" min="1" max="10" required>
+                    <br>
+                    <button type="submit">Registrar incidente</button>
+                </fieldset>
+            </form>
+
+            <label for="filtro-estado-incidente">Filtrar por estado:</label>
+            <select id="filtro-estado-incidente">
+                <option value="">Todos</option>
+                <option value="NoHecho">NoHecho</option>
+                <option value="EnCurso">EnCurso</option>
+                <option value="Hecho">Hecho</option>
+            </select>
+            <button type="button" id="btn-cargar-incidentes">Actualizar lista</button>
+
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Descripción</th><th>Tipo</th><th>Prioridad</th><th>Dificultad</th><th>Estado</th><th>Acciones</th></tr>
+                </thead>
+                <tbody id="tbody-incidentes"></tbody>
+            </table>
+            <p id="vacio-incidentes" hidden>No hay incidentes para mostrar.</p>
+
+            <div id="detalle-incidente" class="detalle" hidden>
+                <h3>Incidente #<span id="det-inc-id"></span></h3>
+                <div id="contenido-detalle-incidente"></div>
+
+                <p>
+                    <button type="button" id="btn-iniciar-incidente">Iniciar (EnCurso)</button>
+                    <button type="button" id="btn-finalizar-incidente">Marcar como Hecho</button>
+                </p>
+
+                <form id="form-resolver-incidente">
+                    <label for="select-equipos-resolver">Equipos a asignar y resolver (Ctrl/Cmd para elegir varios):</label>
+                    <select id="select-equipos-resolver" multiple></select>
+                    <br>
+                    <button type="submit">Asignar y resolver</button>
+                </form>
+
+                <button type="button" id="btn-cerrar-detalle-incidente">Cerrar</button>
+            </div>
+        </section>
+
+        <!-- ================= ZONAS Y PODERES ================= -->
+        <section id="seccion-zonas" hidden>
+            <h2>Zonas de operación</h2>
+            <form id="form-zona">
+                <label for="zona-nombre">Nueva zona:</label>
+                <input type="text" id="zona-nombre" required>
+                <button type="submit">Crear zona</button>
+            </form>
+            <button type="button" id="btn-cargar-zonas">Actualizar</button>
+            <ul id="lista-zonas"></ul>
+            <p id="vacio-zonas" hidden>No hay zonas registradas.</p>
+
+            <h2>Poderes</h2>
+            <form id="form-poder">
+                <label for="poder-nombre">Nombre del poder:</label>
+                <input type="text" id="poder-nombre" required>
+                <label for="poder-tipo">Tipo:</label>
+                <input type="text" id="poder-tipo" required>
+                <br>
+                <button type="submit">Crear poder</button>
+            </form>
+            <ul id="lista-poderes"></ul>
+            <p id="vacio-poderes" hidden>No hay poderes registrados.</p>
         </section>
     </main>
 
-    <script>
-        const API_URL = "http://localhost:5000/api"; // Asegúrate de que coincida con el puerto de tu API
-
-        // Función para alternar secciones por teclado/clicks
-        function mostrarSeccion(seccion) {
-            if (seccion === 'heroes') {
-                document.getElementById('seccion-heroes').style.display = 'block';
-                document.getElementById('seccion-incidentes').style.display = 'none';
-                cargarHeroes();
-            } else {
-                document.getElementById('seccion-heroes').style.display = 'none';
-                document.getElementById('seccion-incidentes').style.display = 'block';
-            }
-        }
-
-        // Mostrar mensajes de feedback claros
-        function mostrarMensaje(texto, esError = false) {
-            const fb = document.getElementById('feedback');
-            fb.textContent = texto;
-            fb.style.color = esError ? 'red' : 'green';
-            setTimeout(() => { fb.textContent = ''; }, 5000);
-        }
-
-        // Obtener datos (GET)
-        async function cargarHeroes() {
-            const loader = document.getElementById('loader');
-            const lista = document.getElementById('listaHeroes');
-            const vacio = document.getElementById('estadoVacio');
-
-            loader.style.display = 'block';
-            lista.innerHTML = '';
-            vacio.style.display = 'none';
-
-            try {
-                const response = await fetch(`${API_URL}/heroes`);
-                if (!response.ok) throw new Error("Error al conectar con la API.");
-
-                const heroes = await response.json();
-                loader.style.display = 'none';
-
-                if (heroes.length === 0) {
-                    vacio.style.display = 'block';
-                } else {
-                    heroes.forEach(h => {
-                        const li = document.createElement('li');
-                        li.textContent = `${h.nombre} (Identidad: ${h.identidadSecreta}) - Poder: ${h.nivelPoder} - Estado: ${h.estado}`;
-                        lista.appendChild(li);
-                    });
-                }
-            } catch (error) {
-                loader.style.display = 'none';
-                mostrarMensaje(`Error: ${error.message}`, true);
-            }
-        }
-
-        // Enviar datos (POST)
-        document.getElementById('formHeroe').addEventListener('submit', async (e) => {
-            e.preventDefault();
-
-            const nuevoHeroe = {
-                nombre: document.getElementById('nombre').value,
-                identidadSecreta: document.getElementById('identidadSecreta').value,
-                nivelPoder: parseInt(document.getElementById('nivelPoder').value),
-                estado: "Disponible"
-            };
-
-            try {
-                const response = await fetch(`${API_URL}/heroes`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(nuevoHeroe)
-                });
-
-                if (!response.ok) throw new Error("No se pudo registrar el héroe.");
-
-                mostrarMensaje("¡Héroe registrado con éxito!");
-                document.getElementById('formHeroe').reset();
-                cargarHeroes();
-            } catch (error) {
-                mostrarMensaje(`Error al registrar: ${error.message}`, true);
-            }
-        });
-
-        // Cargar al iniciar
-        window.onload = cargarHeroes;
-    </script>
+    <script src="app.js"></script>
 </body>
 </html>
