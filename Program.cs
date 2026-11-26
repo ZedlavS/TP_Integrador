@@ -2,6 +2,8 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using TuProyecto.Data;
 using TuProyecto.Servicios;
+using System.Text.Json.Serialization;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,11 +30,14 @@ builder.Services.AddScoped<IncidenteService>();
 // Los enums viajan como texto ("Disponible", "EnMision") en vez de números.
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
-
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+var front = new PhysicalFileProvider(Path.Combine(builder.Environment.ContentRootPath, "Frontend"));
+app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = front });
+app.UseStaticFiles(new StaticFileOptions { FileProvider = front });
 
 app.UseCors("PermitirTodo");
 
